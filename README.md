@@ -5,3 +5,4 @@ See:
 
 - [Product Requirements](PRODUCT_REQS.md)
 - [Architecture](ARCHITECTURE.md)
+- [Style thoughts](docs/style.md)
