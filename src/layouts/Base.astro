@@ -120,9 +120,6 @@ const schemas = isHomePage && Astro.site
 					{SITE_NAME}
 				</a>
 				<div class="l-cluster site-header-actions">
-					<!-- template-only:start -->
-					<a href="/recipes/" class="site-nav-link">Recipes</a>
-					<!-- template-only:end -->
 					{isFeatureEnabled('user-accounts') && <a href="/account/" class="site-nav-link">Account</a>}
 					<ThemeToggle />
 				</div>
@@ -133,14 +130,8 @@ const schemas = isHomePage && Astro.site
 		</div>
 		<footer class="site-footer">
 			<div class="u-guttered-lg l-cluster site-footer-inner u-muted">
-				<!-- template-only:start -->
-				<p class="u-step--1">MIT License, on <a href="https://github.com/tylermercer/astro-cloudflare-starter">GitHub</a></p>
-				<!-- template-only:end -->
 				<p class="u-step--1">
 					Built with <a href="https://astro.build">Astro</a> on <a href="https://workers.cloudflare.com">Cloudflare Workers</a>
-					<!-- template-only:start -->
-					{" "}by <a href="https://tylermercer.net">Tyler Mercer</a>
-					<!-- template-only:end -->
 				</p>
 			</div>
 		</footer>

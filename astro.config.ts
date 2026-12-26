@@ -15,7 +15,7 @@ import { isStrictLinkCheckBuild } from './src/utils/buildEnv.ts';
 // https://astro.build/config
 export default defineConfig({
   // The site's address, which canonical, sitemap and Open Graph URLs start with.
-  site: 'https://astroflare.tylermercer.net',
+  site: 'https://flurry.drmercer.workers.dev',
   adapter: cloudflare({
     // Prerender static pages in Node rather than workerd, so build-time code can use Node: the
     // Open Graph images (src/pages/og-images/) render with sharp and read their fonts from disk.
@@ -34,9 +34,9 @@ export default defineConfig({
     // sitemap nor redirected, so links to it don't break. Must come after sitemap(). CI builds are
     // strict: they fail if production's sitemap can't be read, where local builds only warn.
     antiLinkrot({ strict: isStrictLinkCheckBuild() }),
-    // Prints the dev server's address as astroflare.localhost, so this site's cookies and storage
+    // Prints the dev server's address as flurry.localhost, so this site's cookies and storage
     // don't mix with other projects'.
-    devHostname('astroflare'),
+    devHostname('flurry'),
     // Builds the service worker (src/service-worker.ts), which keeps pages for offline reading.
     serviceWorker({ src: './src/service-worker.ts' }),
   ],
