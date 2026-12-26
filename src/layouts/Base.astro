@@ -1,0 +1,261 @@
+---
+import ThemeToggle from "@components/ThemeToggle.astro";
+import formatPageTitle from "@utils/formatPageTitle";
+import { isFeatureEnabled } from "../featureFlags";
+import { getWebSiteSchema, toJsonLd } from "@utils/schema";
+import { isLocalDev } from "@utils/env";
+import { OG_IMAGE_DIMENSIONS, ogImagePath } from "@utils/ogImagePath";
+import { ogImagePages } from "../pages/og-images/_og-utils/pages";
+import type { Thing, WithContext } from "schema-dts";
+import { SITE_DESCRIPTION, SITE_NAME } from "../site";
+import '@fontsource-variable/figtree';
+import '@styles/index.scss';
+
+interface Props {
+	/** The page's own title. The `<title>` adds the site name; leave it out on the home page. */
+	title?: string | undefined;
+	/** For search results and link previews. Defaults to the site's description. */
+	description?: string | undefined;
+	/**
+	 * An image for link previews: a path on the site or a full URL, ideally 1200×630. Defaults to
+	 * the page's generated image if it's in `ogImagePages()` (src/pages/og-images/), or else the home
+	 * page's.
+	 */
+	image?: string | undefined;
+	/** Describes `image`, for people who can't see it. */
+	imageAlt?: string | undefined;
+	/** Keeps the page out of search engines, for pages such as the 404 page. */
+	noindex?: boolean | undefined;
+	/** `article` for posts and other dated content; `website` for everything else. */
+	ogType?: 'website' | 'article' | undefined;
+	/** schema.org structured data for the page (see src/utils/schema.ts), rendered as JSON-LD. */
+	schemas?: WithContext<Thing>[] | undefined;
+}
+
+const {
+	title,
+	description = SITE_DESCRIPTION,
+	image,
+	imageAlt,
+	noindex = false,
+	ogType = 'website',
+	schemas: pageSchemas = [],
+} = Astro.props;
+
+const fullTitle = formatPageTitle(title, SITE_NAME);
+// A page that's kept out of search engines (such as the 404 page, served at any missing URL)
+// has no canonical address.
+const canonicalUrl = noindex ? undefined : new URL(Astro.url.pathname, Astro.site);
+// Pages kept out of search engines don't need link previews, so they get no generated image.
+const ogPages = await ogImagePages();
+const ogPage = image || noindex
+	? undefined
+	: (ogPages.find((page) => page.pathname === Astro.url.pathname) ?? ogPages.find((page) => page.pathname === '/'));
+const generatedImage = ogPage && ogImagePath(ogPage.pathname);
+const imageSrc = image ?? generatedImage;
+// The generated image shows its page's title and description.
+const imageAltText = imageAlt ?? (ogPage ? `${ogPage.title}: ${ogPage.description}` : description);
+const imageUrl = imageSrc ? new URL(imageSrc, Astro.site) : undefined;
+
+// The home page also says what the site is.
+const isHomePage = Astro.url.pathname === '/';
+const schemas = isHomePage && Astro.site
+	? [getWebSiteSchema({ name: SITE_NAME, description: SITE_DESCRIPTION, site: Astro.site }), ...pageSchemas]
+	: pageSchemas;
+---
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width" />
+		<!-- Icons, generated from favicon.svg by pwa-assets.config.ts -->
+		<link rel="icon" href="/favicon.ico" sizes="48x48" />
+		<link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+		<link rel="manifest" href="/site.webmanifest" />
+		<link rel="sitemap" href="/sitemap-index.xml" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{fullTitle}</title>
+		<meta name="description" content={description} />
+		{canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+		{noindex && <meta name="robots" content="noindex" />}
+
+		<meta property="og:type" content={ogType} />
+		<meta property="og:site_name" content={SITE_NAME} />
+		<meta property="og:title" content={title ?? SITE_NAME} />
+		<meta property="og:description" content={description} />
+		{canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+		<meta name="twitter:card" content={imageUrl ? "summary_large_image" : "summary"} />
+		{imageUrl && (
+			<>
+				<meta property="og:image" content={imageUrl} />
+				{generatedImage && (
+					<>
+						<meta property="og:image:type" content="image/png" />
+						<meta property="og:image:width" content={String(OG_IMAGE_DIMENSIONS.width)} />
+						<meta property="og:image:height" content={String(OG_IMAGE_DIMENSIONS.height)} />
+					</>
+				)}
+				<meta property="og:image:alt" content={imageAltText} />
+				<meta name="twitter:image:alt" content={imageAltText} />
+			</>
+		)}
+		{schemas.length > 0 && <script type="application/ld+json" set:html={toJsonLd(schemas)} />}
+		<script is:inline>
+			(function () {
+				const stored = localStorage.getItem('theme');
+				if (stored === 'light' || stored === 'dark') {
+					document.documentElement.setAttribute('data-theme', stored);
+				} else {
+					document.documentElement.removeAttribute('data-theme');
+				}
+			})();
+		</script>
+	</head>
+	<body>
+		<header class="site-header">
+			<div class="u-guttered-lg l-cluster site-header-inner">
+				<a href="/" class="wordmark">
+					<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 1.5c.6 5.4 3.6 8.9 9.5 10.5-5.9 1.6-8.9 5.1-9.5 10.5-.6-5.4-3.6-8.9-9.5-10.5C8.4 10.4 11.4 6.9 12 1.5Z"/></svg>
+					{SITE_NAME}
+				</a>
+				<div class="l-cluster site-header-actions">
+					<!-- template-only:start -->
+					<a href="/recipes/" class="site-nav-link">Recipes</a>
+					<!-- template-only:end -->
+					{isFeatureEnabled('user-accounts') && <a href="/account/" class="site-nav-link">Account</a>}
+					<ThemeToggle />
+				</div>
+			</div>
+		</header>
+		<div class="site-content">
+			<slot />
+		</div>
+		<footer class="site-footer">
+			<div class="u-guttered-lg l-cluster site-footer-inner u-muted">
+				<!-- template-only:start -->
+				<p class="u-step--1">MIT License, on <a href="https://github.com/tylermercer/astro-cloudflare-starter">GitHub</a></p>
+				<!-- template-only:end -->
+				<p class="u-step--1">
+					Built with <a href="https://astro.build">Astro</a> on <a href="https://workers.cloudflare.com">Cloudflare Workers</a>
+					<!-- template-only:start -->
+					{" "}by <a href="https://tylermercer.net">Tyler Mercer</a>
+					<!-- template-only:end -->
+				</p>
+			</div>
+		</footer>
+		{
+			isLocalDev ? (
+				// In development the worker would cache Vite's bundles and serve stale copies after a
+				// rebuild, so don't register it, and clear out any worker and caches left over from a
+				// production build served at this address.
+				<script is:inline>
+					if ("serviceWorker" in navigator) {
+						navigator.serviceWorker.getRegistrations().then(function (registrations) {
+							registrations.forEach(function (registration) { registration.unregister(); });
+						});
+						if ("caches" in window) {
+							caches.keys().then(function (keys) { keys.forEach(function (key) { caches.delete(key); }); });
+						}
+					}
+				</script>
+			) : (
+				// Offline reading (src/service-worker.ts). Pages are network first, so a new worker
+				// taking over doesn't need a reload.
+				<script is:inline>
+					if ("serviceWorker" in navigator) {
+						window.addEventListener("load", function () {
+							navigator.serviceWorker.register("/sw.js");
+						});
+					}
+				</script>
+			)
+		}
+	</body>
+</html>
+
+<script>
+	import logCommitHash from "lib/logCommitHash";
+	import syncThemeColorMeta from "@utils/syncThemeColorMeta";
+
+	// This makes it easy to see which version of the site is being served
+	logCommitHash();
+
+	// Color the browser's toolbar to match the page, and keep it matching when the system theme
+	// changes. ThemeToggle.astro updates it when the toggle changes the theme.
+	syncThemeColorMeta();
+	window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => syncThemeColorMeta());
+</script>
+
+<style lang="scss">
+	body {
+		min-block-size: 100dvh;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.site-content {
+		flex: 1;
+	}
+
+	.site-header {
+		position: sticky;
+		inset-block-start: 0;
+		z-index: 10;
+		background-color: var(--gray-1);
+		border-block-end: 1px solid var(--gray-a6);
+	}
+
+	.site-header-inner {
+		justify-content: space-between;
+		padding-block: var(--space-2xs);
+	}
+
+	.site-header-actions {
+		--l-space: var(--space-s);
+		align-items: center;
+	}
+
+	.site-nav-link {
+		font-weight: 600;
+		color: var(--gray-12);
+		text-decoration: none;
+
+		&:hover {
+			color: var(--primary-11);
+		}
+	}
+
+	.wordmark {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2xs);
+		font-family: var(--font-heading);
+		font-weight: 700;
+		font-size: var(--step-1);
+		letter-spacing: -0.01em;
+		color: var(--gray-12);
+		text-decoration: none;
+
+		svg {
+			color: var(--primary-9);
+		}
+
+		&:hover {
+			color: var(--gray-12);
+		}
+	}
+
+	.site-footer {
+		border-block-start: 1px solid var(--gray-a6);
+		margin-block-start: var(--space-2xl);
+	}
+
+	.site-footer-inner {
+		justify-content: space-between;
+
+		a {
+			color: inherit;
+		}
+	}
+</style>
